@@ -1,145 +1,110 @@
 package com.FoodUtils;
 
-import com.google.inject.Inject;
+import com.FoodUtils.FoodHealRules.DelayedHealRule;
+import com.FoodUtils.FoodHealRules.HealRule;
+import javax.inject.Inject;
 import javax.inject.Singleton;
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.Set;
-import com.FoodUtils.FoodHealRules.*;
-import net.runelite.api.Client;
-import net.runelite.client.plugins.itemstats.Effect;
-import net.runelite.client.plugins.itemstats.ItemStatChangesService;
+import net.runelite.api.gameval.ItemID;
+import net.runelite.client.plugins.itemstats.RangeStatChange;
 import net.runelite.client.plugins.itemstats.StatChange;
-import net.runelite.client.plugins.itemstats.StatsChanges;
 import net.runelite.client.plugins.itemstats.stats.Stats;
 
 @Singleton
-public final class FoodData {
+public final class FoodData
+{
+    static final class FoodInfo
+    {
+        final int minBase;
+        final int baseHeal;
+        final int minEffective;
+        final int effectiveHeal;
+        final int immediateHeal;
+        final int delayedHeal;
+        final boolean estimate;
 
-    public static final class FoodInfo {
-        public final int allowedMaxHp;
-        public final int baseHeal;
-        public final int effectiveHeal;
-        public final int missingToAllowedMax;
-        public final int immediateHeal;
-        public final int delayedHeal;
+        private FoodInfo(int minBase, int base, int minEffective, int effective, int delayed, boolean estimate)
+        {
+            this.minBase = minBase;
+            this.baseHeal = base;
+            this.minEffective = minEffective;
+            this.effectiveHeal = effective;
+            this.immediateHeal = base - delayed;
+            this.delayedHeal = delayed;
+            this.estimate = estimate;
+        }
 
-        private FoodInfo(int allowedMaxHp, int baseHeal, int effectiveHeal, int missingToAllowedMax, int immediateHeal, int delayedHeal) {
-            this.allowedMaxHp = allowedMaxHp;
-            this.baseHeal = baseHeal;
-            this.effectiveHeal = effectiveHeal;
-            this.missingToAllowedMax = missingToAllowedMax;
-            this.immediateHeal = immediateHeal;
-            this.delayedHeal = delayedHeal;
+        int effectiveImmediate()
+        {
+            return Math.min(immediateHeal, effectiveHeal);
+        }
+
+        int effectiveDelayed()
+        {
+            return effectiveHeal - effectiveImmediate();
+        }
+
+        static FoodInfo capped(int min, int max, int room, int delayed, boolean estimate)
+        {
+            int available = Math.max(0, room);
+            return new FoodInfo(min, max, Math.min(min, available), Math.min(max, available), delayed, estimate);
         }
     }
 
-    private final FoodRuleData foodRuleData;
-    private final ItemStatChangesService itemStatChangesService;
-    private final Client client;
+    private final FoodRuleData rules;
 
     @Inject
-    public FoodData(FoodRuleData foodRuleData, ItemStatChangesService itemStatChangesService, Client client) {
-
-        this.foodRuleData = foodRuleData;
-        this.itemStatChangesService = itemStatChangesService;
-        this.client = client;
-    }
-    // TOA items with mechanics too complex or unique to display correctly — blocked to avoid misleading values
-    private static final Set<Integer> BLOCKED_ITEMS = new HashSet<>(Arrays.asList(
-            27325, 27323, // Silk dressing (gradual heal over time)
-            27351,        // Honey locust (overheal + prayer restore)
-            27347, 27349, // Ambrosia (full restore + overheal)
-            27315, 27317, 27319, 27321 // Nectar (heals but drains combat stats)
-    ));
-
-    // Checks for a manual rule first. Falls back to RuneLite's ItemStatChangesService for standard foods.
-    public FoodInfo calculate(int itemId, int baseHp, int currentHP) {
-        if (BLOCKED_ITEMS.contains(itemId)) {
-            return null;
-        }
-        HealRule rule = foodRuleData.getRuleForItemId(itemId);
-        if (rule != null) {
-            return calculateFromRule(rule, baseHp, currentHP);
-        }
-        return calculateFromItemStats(itemId, baseHp, currentHP);
-    }
-        // Food with special effects (Overheal, delayed heal) must be delegated to a heal rule and are handled here.
-        private FoodInfo calculateFromRule(HealRule rule, int baseHp, int currentHP){
-            int allowedMax = rule.allowedMaxHp(baseHp);
-            int itemBaseHeal = Math.max(0, rule.itemBaseHealAmount(baseHp));
-
-            if (itemBaseHeal <= 0) {
-                return null;
-            }
-
-            int missingToAllowedMax = Math.max(0, allowedMax - currentHP);
-            int effectiveHeal = Math.min(itemBaseHeal, missingToAllowedMax);
-
-            // Extract immediate/delayed portions if this is a delayed heal rule,
-            // otherwise treat the full heal as immediate with no delayed portion.
-            int immediateHeal;
-            int delayedHeal;
-            if (rule instanceof DelayedHealRule)
-            {
-                DelayedHealRule delayedRule = (DelayedHealRule) rule;
-                immediateHeal = delayedRule.immediateHeal;
-                delayedHeal = delayedRule.delayedHeal;
-            }
-            else
-            {
-                immediateHeal = itemBaseHeal;
-                delayedHeal = 0;
-            }
-
-            return new FoodInfo(allowedMax, itemBaseHeal, effectiveHeal, missingToAllowedMax, immediateHeal, delayedHeal);
-        }
-    private FoodInfo calculateFromItemStats(int itemId, int baseHp, int currentHP)
+    public FoodData(FoodRuleData rules)
     {
-        Effect effect = itemStatChangesService.getItemStatChanges(itemId);
-        if (effect == null)
-        {
-            return null;
-        }
-        // RuneLite registers these as multiple HITPOINTS entries, so we sum them all for the true total.
-        int healTotal = 0;
-        int allowedMax = baseHp;
-        int missingToAllowedMax = Math.max(0, allowedMax - currentHP);
-        int immediateHeal =0;
-        int delayedHeal =0;
-        int hitpointEntryCount = 0;
+        this.rules = rules;
+    }
 
-        StatsChanges statsChanges = effect.calculate(client);
-        if (statsChanges == null || statsChanges.getStatChanges() == null)
+    FoodInfo calculate(int itemId, int baseHp, int currentHp, StatChange[] changes)
+    {
+        HealRule rule = rules.getRuleForItemId(itemId);
+        if (rule != null)
         {
-            return null;
+            int base = rule.itemBaseHealAmount(baseHp);
+            int delayed = rule instanceof DelayedHealRule ? ((DelayedHealRule) rule).delayedHeal : 0;
+            int maxHp = rule.allowedMaxHp(baseHp);
+            return FoodInfo.capped(base, base, maxHp - currentHp, delayed, false);
         }
 
-        for (StatChange statChange : statsChanges.getStatChanges())
+        int room = baseHp - currentHp;
+        switch (itemId)
         {
-            if (statChange == null)
+            case ItemID.KEBAB:
+            case ItemID.VARLAMORIAN_KEBAB:
+                // Both have a no-heal roll and an exceptional 7 + 24% roll.
+                return FoodInfo.capped(0, 7 + baseHp * 24 / 100, room, 0, false);
+            case ItemID.SUPER_KEBAB:
+                // The Wiki lists the most likely result, not a guaranteed heal.
+                int likely = 3 + baseHp * 7 / 100;
+                return FoodInfo.capped(likely, likely, room, 0, true);
+            case ItemID.UGTHANKI_KEBAB_BAD:
+                return FoodInfo.capped(0, 9, room, 0, false);
+            default:
+                break;
+        }
+
+        // Use the actual gain reported by RuneLite so overhealing survives the fallback.
+        // All supported two-stage Hunter foods have explicit rules above.
+        for (StatChange change : changes)
+        {
+            if (change == null || !Stats.HITPOINTS.equals(change.getStat()) || change.getTheoretical() <= 0)
             {
                 continue;
             }
 
-            if (Stats.HITPOINTS.equals(statChange.getStat()))
+            int base = change.getTheoretical();
+            int gain = Math.max(0, change.getRelative());
+            if (change instanceof RangeStatChange)
             {
-
-                int entryHeal = Math.max(0, statChange.getTheoretical());
-                if (entryHeal <= 0)
-                {
-                    continue;
-                }
-                healTotal = entryHeal + healTotal;
-                if(hitpointEntryCount ==0) immediateHeal = entryHeal;
-                else delayedHeal = entryHeal;
-                hitpointEntryCount++;
-
+                RangeStatChange range = (RangeStatChange) change;
+                return new FoodInfo(Math.max(0, range.getMinTheoretical()), base,
+                        Math.max(0, range.getMinRelative()), gain, 0, false);
             }
+            return new FoodInfo(base, base, gain, gain, 0, false);
         }
-        // No HITPOINTS entries found — not a food item.
-        if(healTotal == 0) return null;
-        int effectiveHeal = Math.min(healTotal, missingToAllowedMax);
-        return new FoodInfo(allowedMax, healTotal, effectiveHeal, missingToAllowedMax, immediateHeal, delayedHeal);
+        return null;
     }
 }

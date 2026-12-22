@@ -1,6 +1,7 @@
 package com.FoodUtils;
 import com.FoodUtils.PotionRules.PotionRule;
 import com.FoodUtils.PotionRules.RegenerationPotionRule;
+import net.runelite.api.gameval.ItemID;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -32,6 +33,10 @@ public class PotionRuleData {
     private void populateRuleMap()
     {
         // Prayer regeneration potion restores 66 prayer per dose gradually over 8 minutes
-        addRule(new RegenerationPotionRule(), 30125, 30128, 30131, 30134);
+        addRule(new RegenerationPotionRule(),
+                ItemID._4DOSE1PRAYER_REGENERATION,
+                ItemID._3DOSE1PRAYER_REGENERATION,
+                ItemID._2DOSE1PRAYER_REGENERATION,
+                ItemID._1DOSE1PRAYER_REGENERATION);
     }
 }

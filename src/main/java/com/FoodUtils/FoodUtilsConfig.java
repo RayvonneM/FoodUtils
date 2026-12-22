@@ -109,7 +109,7 @@ public interface FoodUtilsConfig extends Config
 			position = 0,
 			keyName = "healDisplayMode",
 			name = "Heal Display",
-			description = "Show base heal, effective heal, or both",
+			description = "Show the base amount, the current gain, or both for food and instant potions",
 			section = healingSection
 	)
 	default HealDisplayMode healDisplayMode()
@@ -143,8 +143,8 @@ public interface FoodUtilsConfig extends Config
 	@ConfigItem(
 			position = 3,
 			keyName = "colorForWaste",
-			name = "Color for wasted healing",
-			description = "Enable color indicators based on heal waste",
+			name = "Color for wasted healing and boosts",
+			description = "Color food and instant potions by how much of the effect you can use",
 			section = healingSection
 	)
 	default boolean colorForWaste()
@@ -156,7 +156,7 @@ public interface FoodUtilsConfig extends Config
 			position = 4,
 			keyName = "fullValueColor",
 			name = "Full-value Color",
-			description = "Text color when you will get the full heal (missing >= base)",
+			description = "Color when the full amount can be used",
 			section = healingSection
 	)
 	default java.awt.Color fullValueColor()
@@ -168,7 +168,7 @@ public interface FoodUtilsConfig extends Config
 			position = 5,
 			keyName = "wasteColor",
 			name = "Waste Color",
-			description = "Text color when eating would waste healing (missing < base)",
+			description = "Color when a heal or at least one supported boost would be partially wasted",
 			section = healingSection
 	)
 	default java.awt.Color wasteColor()
@@ -180,7 +180,7 @@ public interface FoodUtilsConfig extends Config
 			position = 6,
 			keyName = "noHealColor",
 			name = "No-heal Color",
-			description = "Text color when you are at full HP (missing = 0)",
+			description = "Color when the displayed heal or all supported boosts would give zero gain",
 			section = healingSection
 	)
 	default java.awt.Color noHealColor()
@@ -203,7 +203,7 @@ public interface FoodUtilsConfig extends Config
 	@ConfigItem(
 			keyName = "gradualPotionColor",
 			name = "Gradual Potion Color",
-			description = "Text color for potions that restore stats gradually over time (e.g. prayer regeneration potion)",
+			description = "Color for the total restored over time, such as ~66 for Prayer regeneration",
 			position = 2,
 			section = potionsSection
 	)

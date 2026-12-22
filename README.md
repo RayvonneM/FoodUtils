@@ -15,7 +15,7 @@ A quality-of-life RuneLite plugin that displays consumable values directly on in
 
 ## 🖼️ Examples
 
-*HP is 99 but currently reduced (e.g. rock cake), so effective healing is lower.*
+*At 90/99 HP, a shark shows +9/20 in Both mode. You can use 9 of its 20 healing points.*
 
 | Base | Effective | Both |
 |------|----------|------|
@@ -26,7 +26,7 @@ A quality-of-life RuneLite plugin that displays consumable values directly on in
 ## 🧰 Menu
 
 <div align="center">
-  <img src="Images/Menu2-11.png" width="250">
+  <img src="Images/Menu2-11.png" alt="FoodUtils settings in RuneLite" width="250">
 </div>
 
 ---
@@ -40,7 +40,36 @@ You can choose how these are displayed:
 - **Heal mode** - shows healing values
 - **Boost mode** - shows stat boosts
 
-This prevents overlapping overlays.
+Boost mode picks the largest usable base boost. Ties favor the larger current gain.
+HP-only items and bluefin keep their food display.
+
+## What the colors mean
+
+| Default color | Meaning |
+|---|---|
+| White | You can use the full benefit. |
+| Red | You can use some of the benefit, but part of it would be wasted. |
+| Gray | You would gain nothing. |
+| Gold | Restoration happens over time. |
+
+You can customize all four colors in FoodUtils settings.
+
+**Why can a Super combat potion show `+19/19` in red?** The number shows one
+stat's boost. The color accounts for all supported boosts in the dose. If Attack
+is already fully boosted, you can still gain all 19 levels in both Strength and
+Defence. The wasted Attack boost turns the label red.
+
+## Reading special values
+
+| Example | Meaning |
+|---|---|
+| `+1~3` | Purple sweets can heal 1 to 3 HP. |
+| `+1~2/3` | With 2 HP missing, the effective range is 1 to 2 out of a possible 3. |
+| `+0~30` | At 99 HP level, a regular kebab can give no healing or as much as 30. |
+| `~66` | Prayer regeneration schedules 66 points over eight minutes. Actual benefit depends on future Prayer use. |
+
+A question mark indicates the most likely heal for a super kebab. For random
+heals, the waste color means the highest roll would be capped.
 
 ---
 
@@ -56,7 +85,18 @@ The plugin correctly accounts for both stages and shows the full value. You can 
 | Delayed | Delayed heal only |
 | Dual | Both portions (e.g. +13-10) |
 
-In Dual mode you can enable multicolor, which colors each portion separately based on whether that portion is wasted at your current HP.
+Single-portion modes color just that portion. Dual mode uses the combined heal
+unless multicolor is enabled. The second heal assumes no intervening damage or
+healing. Eating a second Hunter meat replaces the pending heal.
+
+## Checking the numbers
+
+FoodUtils reads [RuneLite Item Stats](https://github.com/runelite/runelite/blob/runelite-parent-1.13.10/runelite-client/src/main/java/net/runelite/client/plugins/itemstats/ItemStatChanges.java) locally. The following OSRS Wiki tables explain the main special cases.
+
+- [Anglerfish](https://oldschool.runescape.wiki/w/Anglerfish) and [haddock](https://oldschool.runescape.wiki/w/Haddock) have different overheal caps.
+- [Strawberries](https://oldschool.runescape.wiki/w/Strawberry) heal 3 at 50 HP. [Watermelon slices](https://oldschool.runescape.wiki/w/Watermelon_slice) gain a point at levels 20, 40, 60 and 80, where the Wiki table differs from RuneLite 1.13.10.
+- [Hunter meats](https://oldschool.runescape.wiki/w/Hunter_meat) heal in two stages. [Kebabs](https://oldschool.runescape.wiki/w/Kebab) and [purple sweets](https://oldschool.runescape.wiki/w/Purple_sweets) have variable outcomes. The [food table](https://oldschool.runescape.wiki/w/Food/All_food) gives the likely value for super kebabs.
+- [Ancient brews](https://oldschool.runescape.wiki/w/Ancient_brew) and [forgotten brews](https://oldschool.runescape.wiki/w/Forgotten_brew) can restore Prayer above its base level. [Prayer regeneration](https://oldschool.runescape.wiki/w/Prayer_regeneration_potion) works over time.
 
 ---
 
@@ -67,6 +107,13 @@ If you notice any bugs or have suggestions, feel free to use the Issues link in 
 ---
 
 ## 🚀 Version
+
+**v1.22**
+- Fixed the amount and color shown for instant Prayer restores. With 90/99 Prayer, a dose worth 33 points shows +9/33 in Both mode and uses the waste color.
+- Corrected anglerfish, strawberries, watermelon slices, overhealing, and Hunter meat colors.
+- Added variable healing ranges and whole-dose colors for multi-stat potions.
+- Combined food and potion rendering so mixed items share one calculation and one set of exclusions.
+- Switched to the standard RuneLite Plugin Hub build.
 
 **v1.21**
 - Added support for hunter meats with two-stage delayed healing (immediate + 7 tick delay)

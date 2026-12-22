@@ -71,14 +71,15 @@ public class FoodRuleData
     {
 
 
-        // Strawberry and basket of strawberries: 1 + floor(6% of base HP), no overheal
-        addPercentFloor(0.06, 1,
+        // The Wiki tables differ at exact multiples. A basket shows one berry.
+        addPercentFloor(0.05, 1, ItemID.WATERMELON_SLICE);
+        addPercentCeil(0.06, 0,
                 ItemID.STRAWBERRY,
-                5398, // Basket of strawberries (5)
-                5400, // Basket of strawberries (4)
-                5402, // Basket of strawberries (3)
-                5404, // Basket of strawberries (2)
-                5406  // Basket of strawberries (1)
+                ItemID.BASKET_STRAWBERRY_1,
+                ItemID.BASKET_STRAWBERRY_2,
+                ItemID.BASKET_STRAWBERRY_3,
+                ItemID.BASKET_STRAWBERRY_4,
+                ItemID.BASKET_STRAWBERRY_5
         );
 
         //Sarabrew style
@@ -87,12 +88,8 @@ public class FoodRuleData
                 ItemID._1DOSEPOTIONOFSARADOMIN,
                 ItemID._2DOSEPOTIONOFSARADOMIN,
                 ItemID._3DOSEPOTIONOFSARADOMIN,
-                ItemID._4DOSEPOTIONOFSARADOMIN,
-                ItemID.TOA_SUPPLY_HEAL_1,
-                ItemID.TOA_SUPPLY_HEAL_2,
-                ItemID.TOA_SUPPLY_HEAL_3,
-                ItemID.TOA_SUPPLY_HEAL_4
-                );
+                ItemID._4DOSEPOTIONOFSARADOMIN
+        );
         //Angler
         addAnglerfish(
                 ItemID.ANGLERFISH,
@@ -100,22 +97,22 @@ public class FoodRuleData
         );
 
         //Haddock (18 HP, overheal scales with level up to +10)
-        addHaddock(32320);
+        addHaddock(ItemID.HADDOCK);
 
         //Armadyl brew (floor(HP * 10%) + 2, overheal)
         addBrewStyle(0.10, 2,
-                31650, // 4-dose
-                31653, // 3-dose
-                31656, // 2-dose
-                31659  // 1-dose
+                ItemID._4DOSEARMADYLBREW,
+                ItemID._3DOSEARMADYLBREW,
+                ItemID._2DOSEARMADYLBREW,
+                ItemID._1DOSEARMADYLBREW
         );
 
         //Guthix rest (5 HP flat, +5 overheal — uses brew formula with 0% pct)
         addBrewStyle(0, 5,
-                4417, // 4-dose
-                4419, // 3-dose
-                4421, // 2-dose
-                4423  // 1-dose
+                ItemID.CUP_GUTHIX_REST_4,
+                ItemID.CUP_GUTHIX_REST_3,
+                ItemID.CUP_GUTHIX_REST_2,
+                ItemID.CUP_GUTHIX_REST_1
         );
 
         //Add Hunter Meats (delayed)
